@@ -1,4 +1,4 @@
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -29,32 +29,47 @@ class AudioNormalizer {
     console.log('🔍 Analyzing audio loudness...');
     
     try {
-      const output = execSync(
-        `ffmpeg -i "${inputFile}" -af loudnorm=print_format=json -f null -`,
-        { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }
-      );
+      // Use spawnSync for better stderr capture on Windows
+      const result = spawnSync('ffmpeg', [
+        '-i', inputFile,
+        '-af', 'loudnorm=print_format=json',
+        '-f', 'null',
+        '-'
+      ], {
+        encoding: 'utf8',
+        windowsHide: true
+      });
       
-      // Extract JSON from stderr output
-      const jsonMatch = output.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        throw new Error('Could not parse loudness data');
+      // FFmpeg outputs to stderr, not stdout
+      const output = result.stderr || result.stdout || '';
+      
+      // Find JSON block in output
+      const lines = output.split('\n');
+      let jsonStart = -1;
+      let jsonEnd = -1;
+      
+      for (let i = 0; i < lines.length; i++) {
+        if (lines[i].trim() === '{') {
+          jsonStart = i;
+        }
+        if (lines[i].trim() === '}' && jsonStart !== -1) {
+          jsonEnd = i;
+          break;
+        }
       }
       
-      const data = JSON.parse(jsonMatch[0]);
+      if (jsonStart === -1 || jsonEnd === -1) {
+        throw new Error('Could not find JSON data in FFmpeg output');
+      }
+      
+      const jsonStr = lines.slice(jsonStart, jsonEnd + 1).join('\n');
+      const data = JSON.parse(jsonStr);
+      
       console.log(`📊 Current loudness: ${data.input_i} LUFS`);
       console.log(`📊 Target loudness: ${this.targetLUFS} LUFS`);
       
       return data;
     } catch (err) {
-      // Try stderr if stdout fails
-      const stderr = err.stderr || err.message;
-      const jsonMatch = stderr.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        const data = JSON.parse(jsonMatch[0]);
-        console.log(`📊 Current loudness: ${data.input_i} LUFS`);
-        console.log(`📊 Target loudness: ${this.targetLUFS} LUFS`);
-        return data;
-      }
       throw new Error('Failed to analyze audio: ' + err.message);
     }
   }
@@ -71,10 +86,25 @@ class AudioNormalizer {
                    `linear=true:print_format=summary`;
     
     try {
-      execSync(
-        `ffmpeg -i "${inputFile}" -af "${filter}" -ar 48000 -y "${outputFile}"`,
-        { stdio: 'inherit' }
-      );
+      const result = spawnSync('ffmpeg', [
+        '-i', inputFile,
+        '-af', filter,
+        '-ar', '48000',
+        '-y',
+        outputFile
+      ], {
+        stdio: 'inherit',
+        windowsHide: true
+      });
+      
+      if (result.error) {
+        throw result.error;
+      }
+      
+      if (result.status !== 0) {
+        throw new Error(`FFmpeg exited with code ${result.status}`);
+      }
+      
       console.log('✅ Normalization complete!');
       return true;
     } catch (err) {
@@ -130,10 +160,10 @@ if (require.main === module) {
   
   if (args.length === 0) {
     console.log('🎵 Audio Normalizer for Shorts\n');
-    console.log('Usage: node normalize-audio.js <input-file> [output-file]\n');
+    console.log('Usage: node index <input-file> [output-file]\n');
     console.log('Example:');
-    console.log('  node normalize-audio.js video.mp4');
-    console.log('  node normalize-audio.js audio.wav output.wav\n');
+    console.log('  node index video.mp4');
+    console.log('  node index audio.wav output.wav\n');
     console.log('Settings:');
     console.log('  - Target: -14 LUFS (loud, optimized for shorts)');
     console.log('  - Sample rate: 48kHz');

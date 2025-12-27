@@ -1,4 +1,4 @@
-# Audio Normalization Script - Usage Guide
+`# Audio Normalization Script - Usage Guide
 
 ## Overview
 
@@ -36,30 +36,30 @@ ffmpeg -version
 
 ## Installation
 
-1. Save the script as `normalize-audio.js`
+1. Save the script as `node`
 2. No additional npm packages needed (uses Node.js built-ins)
 
 ## Basic Usage
 
 ### Simple Normalization
 ```bash
-node normalize-audio.js input.mp4
+node input.mp4
 ```
 This creates `input_normalized.mp4` in the same directory.
 
 ### Specify Output File
 ```bash
-node normalize-audio.js input.wav output.wav
+node input.wav output.wav
 ```
 
 ### Batch Processing
 Process multiple files:
 ```bash
 # Linux/macOS
-for file in *.mp4; do node normalize-audio.js "$file"; done
+for file in *.mp4; do node "$file"; done
 
 # Windows PowerShell
-Get-ChildItem *.mp4 | ForEach-Object { node normalize-audio.js $_.Name }
+Get-ChildItem *.mp4 | ForEach-Object { node $_.Name }
 ```
 
 ## Supported Formats
@@ -104,25 +104,25 @@ When you run the script, you'll see:
 
 ### TikTok/Instagram Reels
 ```bash
-node normalize-audio.js tiktok_video.mp4
+node tiktok_video.mp4
 ```
 Perfect for ensuring your audio is loud and clear against competing content.
 
 ### YouTube Shorts
 ```bash
-node normalize-audio.js shorts_video.mp4 shorts_final.mp4
+node shorts_video.mp4 shorts_final.mp4
 ```
 Optimized loudness helps your shorts get noticed.
 
 ### Podcast Clips
 ```bash
-node normalize-audio.js podcast_clip.wav
+node podcast_clip.wav
 ```
 Makes quiet recordings more engaging for social media.
 
 ### Music Clips
 ```bash
-node normalize-audio.js song_snippet.mp3 song_loud.mp3
+node song_snippet.mp3 song_loud.mp3
 ```
 Ensures consistent volume across different tracks.
 
@@ -131,7 +131,7 @@ Ensures consistent volume across different tracks.
 You can also use it as a module in your own Node.js scripts:
 
 ```javascript
-const AudioNormalizer = require('./normalize-audio.js');
+const AudioNormalizer = require('.');
 
 const normalizer = new AudioNormalizer();
 normalizer.process('input.mp4', 'output.mp4');
@@ -150,7 +150,7 @@ normalizer.process('input.mp4', 'output.mp4');
 
 ### "Input file not found"
 - Check the file path is correct
-- Use quotes for paths with spaces: `node normalize-audio.js "my video.mp4"`
+- Use quotes for paths with spaces: `node "my video.mp4"`
 
 ### Output is distorted
 - This shouldn't happen with default settings
